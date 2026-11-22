@@ -197,9 +197,37 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
       if (mongoose.Types.ObjectId.isValid(category)) {
         query.categoryIds = new mongoose.Types.ObjectId(category);
       } else {
+        const catSlugMap: Record<string, string[]> = {
+          grocery: ['groceries-kirana', 'grocery', 'kirana'],
+          groceries: ['groceries-kirana', 'grocery', 'kirana'],
+          kirana: ['groceries-kirana', 'grocery', 'kirana'],
+          vegetable: ['vegetables-fruits', 'vegetable', 'fruit'],
+          vegetables: ['vegetables-fruits', 'vegetable', 'fruit'],
+          fruit: ['vegetables-fruits', 'fruit'],
+          fruits: ['vegetables-fruits', 'fruit'],
+          dairy: ['dairy-milk', 'dairy', 'milk'],
+          milk: ['dairy-milk', 'dairy', 'milk'],
+          bakery: ['bakery-snacks', 'bakery'],
+          pharmacy: ['pharmacy-essentials', 'pharmacy', 'medical'],
+          medical: ['pharmacy-essentials', 'pharmacy', 'medical'],
+          cracker: ['fireworks', 'cracker'],
+          crackers: ['fireworks', 'cracker'],
+          firework: ['fireworks', 'cracker'],
+          fireworks: ['fireworks', 'cracker'],
+          electronic: ['electronic', 'electronics'],
+          electronics: ['electronic', 'electronics'],
+          electric: ['electric', 'electrical'],
+          electrical: ['electric', 'electrical'],
+          cloth: ['cloth', 'clothing'],
+          clothing: ['cloth', 'clothing'],
+          mobile: ['mobile', 'mobiles'],
+          mobiles: ['mobile', 'mobiles'],
+        };
+        const searchTerms = catSlugMap[category.toLowerCase()] || [category];
+
         const cat = await CategoryModel.findOne({
           $or: [
-            { slug: category },
+            { slug: { $in: searchTerms } },
             { slug: { $regex: category, $options: 'i' } },
             { name: { $regex: category, $options: 'i' } }
           ]
@@ -222,6 +250,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
       count: shops.length,
       shops: shops.map((s) => ({
         id: s._id.toString(),
+        _id: s._id.toString(),
         name: s.name,
         description: s.description,
         phone: s.phone,

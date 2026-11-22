@@ -18,6 +18,12 @@ export const ORDER_TRANSITIONS: TransitionRule[] = [
   },
   {
     from: 'placed',
+    to: 'preparing',
+    allowedRoles: ['shopkeeper', 'admin'],
+    description: 'Shopkeeper confirms order and immediately starts packing',
+  },
+  {
+    from: 'placed',
     to: 'shop_rejected',
     allowedRoles: ['shopkeeper', 'admin'],
     description: 'Shopkeeper rejects order with reason',
@@ -29,12 +35,18 @@ export const ORDER_TRANSITIONS: TransitionRule[] = [
     description: 'Customer requests cancellation before shop begins preparation',
   },
 
-  // Shop accepted -> preparing / cancel request
+  // Shop accepted -> preparing / ready_for_pickup / cancel request
   {
     from: 'shop_accepted',
     to: 'preparing',
     allowedRoles: ['shopkeeper', 'admin'],
     description: 'Shop begins preparing order items',
+  },
+  {
+    from: 'shop_accepted',
+    to: 'ready_for_pickup',
+    allowedRoles: ['shopkeeper', 'admin'],
+    description: 'Order packed and ready at shop counter',
   },
   {
     from: 'shop_accepted',
@@ -75,6 +87,20 @@ export const ORDER_TRANSITIONS: TransitionRule[] = [
     allowedRoles: ['admin', 'shopkeeper'],
     fulfilmentTypes: ['delivery'],
     description: 'Manual delivery handler assigned to order',
+  },
+  {
+    from: 'ready_for_pickup',
+    to: 'picked_up',
+    allowedRoles: ['delivery_partner', 'admin', 'shopkeeper'],
+    fulfilmentTypes: ['delivery'],
+    description: 'Delivery handler collected order directly from shop',
+  },
+  {
+    from: 'ready_for_pickup',
+    to: 'out_for_delivery',
+    allowedRoles: ['delivery_partner', 'admin'],
+    fulfilmentTypes: ['delivery'],
+    description: 'Delivery handler collected order and departed for customer',
   },
 
   // Delivery assigned -> picked up

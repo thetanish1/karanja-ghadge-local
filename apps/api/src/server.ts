@@ -86,6 +86,7 @@ apiV1.use('/cart', cartRoutes);
 apiV1.use('/orders', orderRoutes);
 apiV1.use('/delivery', deliveryRoutes);
 apiV1.use('/admin', adminRoutes);
+apiV1.use('/admin/settings', settingRoutes);
 apiV1.use('/settings', settingRoutes);
 apiV1.use('/catalog', catalogRoutes);
 apiV1.use('/categories', catalogRoutes);

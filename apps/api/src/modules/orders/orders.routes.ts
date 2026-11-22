@@ -38,6 +38,7 @@ const createOrderSchema = z.object({
 const transitionSchema = z.object({
   targetState: z.string() as z.ZodType<OrderStatus>,
   reason: z.string().optional(),
+  packingMins: z.number().optional(),
 });
 
 // Helper: generate friendly order number
@@ -467,6 +468,8 @@ router.get('/shop/queue', authenticate, requireRoles('shopkeeper', 'admin'), asy
           notes: o.notes,
           rejectionReason: o.rejectionReason,
           cancellationReason: o.cancellationReason,
+          shopAcceptedAt: o.shopAcceptedAt,
+          packingMins: o.packingMins,
           createdAt: o.createdAt,
           items,
         };
@@ -485,7 +488,7 @@ router.get('/shop/queue', authenticate, requireRoles('shopkeeper', 'admin'), asy
 router.post('/shop/orders/:id/transition', authenticate, requireRoles('shopkeeper', 'admin'), async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
-    const { targetState, reason } = transitionSchema.parse(req.body);
+    const { targetState, reason, packingMins } = transitionSchema.parse(req.body);
 
     const order = await OrderModel.findById(id);
     if (!order) {
@@ -533,6 +536,14 @@ router.post('/shop/orders/:id/transition', authenticate, requireRoles('shopkeepe
     const previousState = order.status;
     order.status = targetState;
     if (targetState === 'shop_rejected') order.rejectionReason = reason;
+    if (['shop_accepted', 'preparing'].includes(targetState)) {
+      if (!order.shopAcceptedAt) {
+        order.shopAcceptedAt = new Date();
+      }
+      if (packingMins) {
+        order.packingMins = packingMins;
+      }
+    }
     await order.save();
 
     // Record append-only OrderEvent

@@ -320,6 +320,8 @@ export interface IOrder extends Document {
   deliveryPartnerName?: string;
   deliveryPartnerPhone?: string;
   deliveryOtp?: string;
+  shopAcceptedAt?: Date;
+  packingMins?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -375,6 +377,8 @@ const OrderSchema = new Schema<IOrder>(
     deliveryPartnerName: { type: String },
     deliveryPartnerPhone: { type: String },
     deliveryOtp: { type: String },
+    shopAcceptedAt: { type: Date },
+    packingMins: { type: Number, default: 5 },
   },
   { timestamps: true }
 );

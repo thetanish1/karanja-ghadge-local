@@ -289,6 +289,61 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </div>
         )}
 
+        {/* 8. Privacy by Design: Data Principal Rights (DPDP Act 2023) */}
+        {isAuthenticated && (
+          <div className="bg-white rounded-[24px] p-4 border border-slate-200/80 shadow-xs space-y-3">
+            <div className="flex items-center gap-2 text-slate-800">
+              <ShieldCheck className="w-4 h-4 text-[#1b5e39]" />
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-700">Privacy &amp; Data Rights (DPDP Act)</h3>
+            </div>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              In accordance with Privacy by Design and India's Digital Personal Data Protection Act 2023, you hold full sovereignty over your personal data.
+            </p>
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await api.exportUserData();
+                    if (res.success) {
+                      const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `karanjacart_data_${Date.now()}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }
+                  } catch (e: any) {
+                    alert('Failed to export data: ' + (e.message || 'Error'));
+                  }
+                }}
+                className="flex-1 py-2 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] rounded-xl transition cursor-pointer text-center"
+              >
+                📥 Download My Data
+              </button>
+              <button
+                onClick={async () => {
+                  const confirmDel = window.confirm(
+                    'Are you sure you want to delete your account? All your personal information and saved addresses will be permanently erased in accordance with DPDP Act 2023.'
+                  );
+                  if (confirmDel) {
+                    try {
+                      const res = await api.deleteAccount();
+                      alert(res.message || 'Account successfully deleted.');
+                      await logout();
+                    } catch (e: any) {
+                      alert('Account deletion failed: ' + (e.message || 'Error'));
+                    }
+                  }
+                }}
+                className="flex-1 py-2 px-2.5 bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 font-bold text-[11px] rounded-xl transition cursor-pointer text-center"
+              >
+                🗑️ Erase Account Data
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Sign Out Button */}
         {isAuthenticated && (
           <div className="pt-2 text-center">

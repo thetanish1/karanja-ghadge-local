@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { ArrowLeft, Bell, BellOff, Zap, ChevronRight, Clock } from 'lucide-react';
+import { ArrowLeft, Bell, BellOff, Zap, ChevronRight, Clock, User, LogOut } from 'lucide-react';
 import { api } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.js';
 import { formatPaiseToRupees } from '@karanjaghadge/shared';
+import { ProfileEditModal } from '../../components/ProfileEditModal.js';
 
 interface ShopOrdersPageProps {
   onBack: () => void;
@@ -185,10 +187,11 @@ const NewOrderBanner: React.FC<NewOrderBannerProps> = ({ order, muted, onMute, o
 // ─── preparing card ───────────────────────────────────────────────────────────
 interface PreparingCardProps {
   order: any;
+  isActionLoading?: boolean;
   onMarkReady: (id: string) => void;
 }
 
-const PreparingCard: React.FC<PreparingCardProps> = ({ order, onMarkReady }) => {
+const PreparingCard: React.FC<PreparingCardProps> = ({ order, isActionLoading, onMarkReady }) => {
   const orderId = order._id || order.id;
   const orderNum = order.orderNumber ? `#AC-${order.orderNumber}` : `#${orderId.slice(-6).toUpperCase()}`;
   const customerName: string = order.customer?.name || order.customerName || 'Customer';
@@ -198,8 +201,9 @@ const PreparingCard: React.FC<PreparingCardProps> = ({ order, onMarkReady }) => 
     ? items.slice(0, 2).map((it: any) => it.productName || it.name).join(', ') + (items.length > 2 ? ` +${items.length - 2} more` : '')
     : `${order.itemCount || '?'} items`;
 
-  // If we know when packing started, count from that; otherwise 5-min window
-  const packingStartedAt: number = order.shopAcceptedAt ? new Date(order.shopAcceptedAt).getTime() : Date.now();
+  // Stable mount time fallback if server hasn't sent shopAcceptedAt yet
+  const mountTimeRef = useRef<number>(Date.now());
+  const packingStartedAt: number = order.shopAcceptedAt ? new Date(order.shopAcceptedAt).getTime() : mountTimeRef.current;
   const packMins: number = order.packingMins || 5;
   const deadlineSecs = Math.max(0, Math.round((packingStartedAt + packMins * 60 * 1000 - Date.now()) / 1000));
   const remaining = useCountdown(deadlineSecs);
@@ -225,9 +229,10 @@ const PreparingCard: React.FC<PreparingCardProps> = ({ order, onMarkReady }) => 
 
       <button
         onClick={() => onMarkReady(orderId)}
-        className="w-full bg-[#1b5e39] hover:bg-[#155a34] text-white font-bold rounded-[16px] py-2.5 text-xs flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
+        disabled={isActionLoading}
+        className="w-full bg-[#1b5e39] hover:bg-[#155a34] disabled:opacity-50 text-white font-bold rounded-[16px] py-2.5 text-xs flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
       >
-        📅 Mark Ready for Pickup
+        {isActionLoading ? 'Updating Status...' : '📅 Mark Ready for Pickup'}
       </button>
     </div>
   );
@@ -266,6 +271,7 @@ const ReadyCard: React.FC<ReadyCardProps> = ({ order }) => {
 
 // ─── main page ────────────────────────────────────────────────────────────────
 export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
+  const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabKey>('new');
   const [orders, setOrders] = useState<any[]>([]);
   const [shopName, setShopName] = useState('My Store');
@@ -274,7 +280,20 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
   const [loading, setLoading] = useState(true);
   const [muted, setMuted] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    if (menuOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [menuOpen]);
 
   const loadQueue = useCallback(async () => {
     try {
@@ -309,14 +328,15 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [loadQueue]);
 
-  const handleAccept = async (orderId: string, _packingMins: number) => {
+  const handleAccept = async (orderId: string, packingMins: number) => {
     setActionLoading(orderId);
     try {
-      await api.acceptOrder(orderId);
+      await api.acceptOrder(orderId, packingMins);
       await loadQueue();
       setActiveTab('preparing');
-    } catch (e) {
+    } catch (e: any) {
       console.error('accept error', e);
+      alert(e?.message || 'Could not accept order');
     } finally {
       setActionLoading(null);
     }
@@ -327,8 +347,9 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
     try {
       await api.declineOrder(orderId);
       await loadQueue();
-    } catch (e) {
+    } catch (e: any) {
       console.error('decline error', e);
+      alert(e?.message || 'Could not decline order');
     } finally {
       setActionLoading(null);
     }
@@ -340,8 +361,9 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
       await api.transitionOrder(orderId, 'ready_for_pickup');
       await loadQueue();
       setActiveTab('ready');
-    } catch (e) {
+    } catch (e: any) {
       console.error('mark ready error', e);
+      alert(e?.message || 'Could not mark order ready for pickup');
     } finally {
       setActionLoading(null);
     }
@@ -376,6 +398,63 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
               Store Open (Online)
               {shopId && <span className="text-slate-400 font-normal ml-1">· ID #{shopId.slice(-4).toUpperCase()}</span>}
             </div>
+          </div>
+
+          {/* Profile & Sign Out menu */}
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="w-8 h-8 rounded-full bg-[#1b5e39] text-white text-xs font-black flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-xs cursor-pointer overflow-hidden border border-emerald-600"
+              title="Profile & Sign Out"
+            >
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt={user.name || 'Owner'} className="w-full h-full object-cover" />
+              ) : (
+                <span>{(user?.name || 'RG').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+              )}
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="flex items-center gap-2.5 pb-2.5 mb-2 border-b border-slate-100">
+                  <div className="w-9 h-9 rounded-full bg-[#e8f3ea] text-[#1b5e39] font-extrabold flex items-center justify-center text-xs flex-shrink-0 overflow-hidden">
+                    {user?.avatarUrl ? (
+                      <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{(user?.name || 'RG').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-slate-900 truncate">{user?.name || 'Ramesh Ghadge'}</div>
+                    <div className="text-[10px] text-slate-500 truncate">{user?.phone ? `+91 ${user.phone}` : 'Store Owner'}</div>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setProfileModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-[#1b5e39] transition text-left cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-slate-400" />
+                    <span>Edit Profile</span>
+                  </button>
+
+                  <button
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      await logout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition text-left cursor-pointer border-t border-slate-100 mt-1 pt-2"
+                  >
+                    <LogOut className="w-4 h-4 text-red-500" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -477,6 +556,7 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
                   <PreparingCard
                     key={ord._id || ord.id}
                     order={ord}
+                    isActionLoading={actionLoading === (ord._id || ord.id)}
                     onMarkReady={handleMarkReady}
                   />
                 ))
@@ -501,6 +581,9 @@ export const ShopOrdersPage: React.FC<ShopOrdersPageProps> = ({ onBack }) => {
           </div>
         )}
       </div>
+
+      {/* Edit Profile Modal */}
+      <ProfileEditModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
     </div>
   );
 };

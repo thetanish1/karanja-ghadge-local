@@ -91,6 +91,11 @@ export const api = {
 
   logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' }),
 
+  // Privacy by Design / DPDP Act 2023 controls
+  exportUserData: () => request<{ success: boolean; dataPrincipal: any }>('/auth/export-data'),
+
+  deleteAccount: () => request<{ success: boolean; message: string }>('/auth/me', { method: 'DELETE' }),
+
   // Catalog
   getCategories: () => request<{ success: boolean; categories: any[] }>('/catalog/categories'),
 
@@ -243,10 +248,10 @@ export const api = {
   getAuditLogs: () => request<{ success: boolean; logs: any[] }>('/admin/audit-logs'),
 
   // Shop owner convenience wrappers
-  acceptOrder: (orderId: string) =>
+  acceptOrder: (orderId: string, packingMins?: number) =>
     request<{ success: boolean; orderStatus: string }>(`/orders/shop/orders/${orderId}/transition`, {
       method: 'POST',
-      body: JSON.stringify({ targetState: 'shop_accepted' }),
+      body: JSON.stringify({ targetState: 'shop_accepted', packingMins }),
     }),
 
   declineOrder: (orderId: string, reason?: string) =>

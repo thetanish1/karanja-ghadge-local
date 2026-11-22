@@ -329,13 +329,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           ) : (
             products.slice(0, 12).map((p) => {
-              const qty = getItemQty(p._id);
+              const pid = p._id || p.id;
+              const qty = getItemQty(pid);
               const badge = getProductBadge(p);
               const imgSrc = p.imageKeys?.[0] || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&auto=format&fit=crop&q=80';
-              const shopForCard = shops.find((s) => s._id === p.shopId);
+              const shopForCard = shops.find((s) => (s._id || s.id) === p.shopId);
               return (
                 <div
-                  key={p._id}
+                  key={pid}
                   className="bg-white rounded-[20px] p-3 border border-slate-200/80 shadow-xs flex flex-col justify-between"
                 >
                   <div>
@@ -362,7 +363,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {qty === 0 ? (
                       <button
                         onClick={() => {
-                          updateQuantity(p._id, 1, {
+                          updateQuantity(pid, 1, {
                             name: p.name,
                             unit: p.unit,
                             pricePaise: p.pricePaise,
@@ -378,7 +379,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     ) : (
                       <div className="flex items-center gap-2 bg-[#1b5e39] text-white rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-xs">
                         <button
-                          onClick={() => updateQuantity(p._id, qty - 1, {
+                          onClick={() => updateQuantity(pid, qty - 1, {
                             name: p.name, unit: p.unit, pricePaise: p.pricePaise,
                             shopId: p.shopId, shopName: shopForCard?.name || p.shopName || 'Local Shop', image: imgSrc,
                           })}
@@ -388,7 +389,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         </button>
                         <span className="min-w-[14px] text-center font-bold">{qty}</span>
                         <button
-                          onClick={() => updateQuantity(p._id, qty + 1, {
+                          onClick={() => updateQuantity(pid, qty + 1, {
                             name: p.name, unit: p.unit, pricePaise: p.pricePaise,
                             shopId: p.shopId, shopName: shopForCard?.name || p.shopName || 'Local Shop', image: imgSrc,
                           })}

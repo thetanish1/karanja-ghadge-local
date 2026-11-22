@@ -41,8 +41,36 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
       if (mongoose.Types.ObjectId.isValid(categoryId)) {
         query.categoryId = new mongoose.Types.ObjectId(categoryId);
       } else {
+        const catSlugMap: Record<string, string[]> = {
+          grocery: ['groceries-kirana', 'grocery', 'kirana'],
+          groceries: ['groceries-kirana', 'grocery', 'kirana'],
+          kirana: ['groceries-kirana', 'grocery', 'kirana'],
+          vegetable: ['vegetables-fruits', 'vegetable', 'fruit'],
+          vegetables: ['vegetables-fruits', 'vegetable', 'fruit'],
+          fruit: ['vegetables-fruits', 'fruit'],
+          fruits: ['vegetables-fruits', 'fruit'],
+          dairy: ['dairy-milk', 'dairy', 'milk'],
+          milk: ['dairy-milk', 'dairy', 'milk'],
+          bakery: ['bakery-snacks', 'bakery'],
+          pharmacy: ['pharmacy-essentials', 'pharmacy', 'medical'],
+          medical: ['pharmacy-essentials', 'pharmacy', 'medical'],
+          cracker: ['fireworks', 'cracker'],
+          crackers: ['fireworks', 'cracker'],
+          firework: ['fireworks', 'cracker'],
+          fireworks: ['fireworks', 'cracker'],
+          electronic: ['electronic', 'electronics'],
+          electronics: ['electronic', 'electronics'],
+          electric: ['electric', 'electrical'],
+          electrical: ['electric', 'electrical'],
+          cloth: ['cloth', 'clothing'],
+          clothing: ['cloth', 'clothing'],
+          mobile: ['mobile', 'mobiles'],
+          mobiles: ['mobile', 'mobiles'],
+        };
+        const searchTerms = catSlugMap[categoryId.toLowerCase()] || [categoryId];
         const cat = await CategoryModel.findOne({
           $or: [
+            { slug: { $in: searchTerms } },
             { slug: categoryId },
             { slug: { $regex: categoryId, $options: 'i' } },
             { name: { $regex: categoryId, $options: 'i' } },
@@ -70,6 +98,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
       count: products.length,
       products: products.map((p) => ({
         id: p._id.toString(),
+        _id: p._id.toString(),
         shopId: p.shopId.toString(),
         categoryId: p.categoryId.toString(),
         name: p.name,
@@ -106,6 +135,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction): Prom
       success: true,
       product: {
         id: product._id.toString(),
+        _id: product._id.toString(),
         shopId: product.shopId.toString(),
         categoryId: product.categoryId.toString(),
         name: product.name,

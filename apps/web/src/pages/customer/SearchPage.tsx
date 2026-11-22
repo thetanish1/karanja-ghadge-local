@@ -171,16 +171,17 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onSelectShop }) => {
                   <div className="flex-shrink-0">
                     {qty === 0 ? (
                       <button
-                        onClick={() =>
-                          updateQuantity(p._id, 1, {
+                        onClick={() => {
+                          const pid = p._id || p.id;
+                          updateQuantity(pid, 1, {
                             name: p.name,
                             unit: p.unit,
                             pricePaise: p.pricePaise,
                             shopId: p.shopId,
                             shopName: p.shopName || 'Local Shop',
                             image: imgSrc,
-                          })
-                        }
+                          });
+                        }}
                         className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition flex items-center gap-1 shadow-sm"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -189,32 +190,34 @@ export const SearchPage: React.FC<SearchPageProps> = ({ onSelectShop }) => {
                     ) : (
                       <div className="flex items-center gap-2 bg-[#1b5e39] text-white rounded-xl px-2 py-1 text-xs font-bold">
                         <button
-                          onClick={() =>
-                            updateQuantity(p._id, qty - 1, {
+                          onClick={() => {
+                            const pid = p._id || p.id;
+                            updateQuantity(pid, qty - 1, {
                               name: p.name,
                               unit: p.unit,
                               pricePaise: p.pricePaise,
                               shopId: p.shopId,
                               shopName: p.shopName || 'Local Shop',
                               image: imgSrc,
-                            })
-                          }
+                            });
+                          }}
                           className="p-0.5 hover:bg-[#155a34] rounded"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
                         <span className="min-w-[16px] text-center">{qty}</span>
                         <button
-                          onClick={() =>
-                            updateQuantity(p._id, qty + 1, {
+                          onClick={() => {
+                            const pid = p._id || p.id;
+                            updateQuantity(pid, qty + 1, {
                               name: p.name,
                               unit: p.unit,
                               pricePaise: p.pricePaise,
                               shopId: p.shopId,
                               shopName: p.shopName || 'Local Shop',
                               image: imgSrc,
-                            })
-                          }
+                            });
+                          }}
                           className="p-0.5 hover:bg-[#155a34] rounded"
                         >
                           <Plus className="w-3.5 h-3.5" />

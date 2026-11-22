@@ -26,24 +26,49 @@ export const PolicyPages: React.FC<PolicyPagesProps> = ({ page, onBack }) => {
           <>
             <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm">
               <Shield className="w-5 h-5" />
-              <h3>Privacy Policy</h3>
+              <h3>Privacy Policy &amp; Data Protection (DPDP Act 2023)</h3>
             </div>
             <p>
-              <strong>Karanjaghadge Local ("we", "our")</strong> is committed to protecting your personal information.
-              This policy explains what data we collect and how we safeguard it during our local commerce pilot.
+              <strong>Karanjaghadge Local (AapnaCart)</strong> operates in strict adherence to the <em>Digital Personal Data Protection Act, 2023 (DPDP Act)</em> and international <em>Privacy by Design (PbD)</em> engineering principles. This notice details our data fiduciary commitments to you as a Data Principal.
             </p>
-            <h4 className="font-bold text-slate-900">1. Data We Collect</h4>
+
+            <h4 className="font-bold text-slate-900">1. Data Minimization &amp; Categories of Personal Data</h4>
             <p>
-              We collect your mobile phone number for OTP authentication, your name (optional), and your delivery address
-              (with landmark and pincode) solely for order fulfillment.
+              We collect only the minimum necessary digital personal data required for hyperlocal commerce:
             </p>
-            <h4 className="font-bold text-slate-900">2. Customer Privacy & Shop Isolation</h4>
+            <ul className="list-disc pl-5 space-y-1 text-slate-600">
+              <li><strong>Authentication Data:</strong> 10-digit Indian mobile number for cryptographic OTP issuance.</li>
+              <li><strong>Fulfillment Data:</strong> Delivery destination address, landmark, pincode, and optional GPS coordinates.</li>
+              <li><strong>Profile Data:</strong> Display name and optional user avatar photo.</li>
+              <li><strong>Telemetry Data:</strong> Delivery transit timestamp and hand-off verification OTP codes.</li>
+            </ul>
+
+            <h4 className="font-bold text-slate-900">2. Purpose Limitation &amp; Merchant Isolation</h4>
             <p>
-              Your address is visible strictly to the single shop fulfillment handler and assigned delivery rider for that
-              specific active order. We never sell, rent, or disclose personal customer data to unrelated third parties.
+              Personal data is used exclusively to facilitate order packing, delivery routing, and statutory transaction auditing. We enforce cryptographic role-based access control (RBAC). No merchant can view customer profiles or carts from another shop. We never sell, lease, or monetize your personal data.
             </p>
-            <h4 className="font-bold text-slate-900">3. Data Retention</h4>
-            <p>Order records and audit events are stored securely on our managed database.</p>
+
+            <h4 className="font-bold text-slate-900">3. Ephemeral Access &amp; Lifecycle Protection</h4>
+            <p>
+              Delivery partners are granted access to customer contact and navigation coordinates exclusively during active delivery transit. Once verified via the 4-digit handover PIN, active access is revoked.
+            </p>
+
+            <h4 className="font-bold text-slate-900">4. Data Principal Rights</h4>
+            <p>Under Section 11–14 of the DPDP Act 2023, you have the right to:</p>
+            <ul className="list-disc pl-5 space-y-1 text-slate-600">
+              <li><strong>Right to Access &amp; Portability:</strong> Instantly download an electronic copy of all personal records (JSON format) directly from your Account screen.</li>
+              <li><strong>Right to Correction:</strong> Edit your name, email, avatar photo, and addresses anytime via the Edit Profile screen.</li>
+              <li><strong>Right to Erasure / Anonymization:</strong> Erase personal identifiers and anonymize transaction history upon account closure.</li>
+              <li><strong>Right of Grievance Redressal:</strong> Direct escalation to our Data Protection Officer.</li>
+            </ul>
+
+            <h4 className="font-bold text-slate-900">5. Grievance Redressal Officer</h4>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] space-y-1 text-slate-600">
+              <div><strong>Grievance Officer:</strong> Data Protection Desk, Karanjaghadge Local</div>
+              <div><strong>Email:</strong> <span className="text-[#1b5e39] font-bold">privacy@karanjacart.in</span></div>
+              <div><strong>Jurisdiction:</strong> Karanja (Ghadge), Wardha District, Maharashtra, India</div>
+              <div><strong>Response SLA:</strong> Within 48 business hours as per statutory DPDP mandates.</div>
+            </div>
           </>
         )}
 

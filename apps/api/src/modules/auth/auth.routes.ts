@@ -184,7 +184,7 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction):
 });
 
 // Quick login by role (Public / Convenience for customer, shopkeeper, delivery partner, admin)
-router.post('/role-login', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+router.post(['/role-login', '/dev-login'], async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { role } = req.body;
     const targetRole = ['customer', 'shopkeeper', 'delivery_partner', 'admin'].includes(role) ? role : 'customer';
@@ -308,6 +308,91 @@ router.patch('/profile', authenticate, async (req: AuthenticatedRequest, res: Re
         status: user.status,
         notificationPrefs: user.notificationPrefs,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// -------------------------------------------------------------------
+// Privacy by Design: Right to Access / Data Portability (DPDP Act Section 11)
+// -------------------------------------------------------------------
+router.get('/export-data', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const user = await UserModel.findById(userId).select('-otpHash -refreshTokenHash');
+    if (!user) {
+      res.status(404).json({ success: false, error: 'User not found.' });
+      return;
+    }
+
+    const { AddressModel, OrderModel } = await import('../../models/index.js');
+    const [addresses, orders] = await Promise.all([
+      AddressModel.find({ userId }),
+      OrderModel.find({ customerId: userId }).select('-idempotencyKey'),
+    ]);
+
+    res.json({
+      success: true,
+      exportedAt: new Date().toISOString(),
+      compliance: 'DPDP Act 2023 / Privacy by Design',
+      dataPrincipal: {
+        profile: {
+          id: user._id.toString(),
+          name: user.name,
+          phone: user.phone,
+          email: user.email,
+          avatarUrl: user.avatarUrl,
+          roles: user.roles,
+          status: user.status,
+          notificationPrefs: user.notificationPrefs,
+          createdAt: user.createdAt,
+        },
+        savedAddresses: addresses,
+        orderHistory: orders,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// -------------------------------------------------------------------
+// Privacy by Design: Right to Erasure / Anonymization (DPDP Act Section 12)
+// -------------------------------------------------------------------
+router.delete('/me', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const userId = req.user!.id;
+    const user = await UserModel.findById(userId);
+    if (!user) {
+      res.status(404).json({ success: false, error: 'User not found.' });
+      return;
+    }
+
+    const { AddressModel, CartModel } = await import('../../models/index.js');
+
+    // 1. Delete associated personal addresses and active shopping carts
+    await Promise.all([
+      AddressModel.deleteMany({ userId }),
+      CartModel.deleteMany({ userId }),
+    ]);
+
+    // 2. Anonymize user record to protect privacy while preserving ledger auditability
+    const deletedTimestamp = Date.now();
+    user.name = 'Deleted Account';
+    user.email = '';
+    user.avatarUrl = '';
+    user.phone = `DEL_${deletedTimestamp}_${user.phone.slice(-4)}`;
+    user.status = 'suspended';
+    user.refreshTokenHash = undefined;
+    user.otpHash = undefined;
+    user.otpExpiresAt = undefined;
+    await user.save();
+
+    res.clearCookie('refreshToken');
+    res.json({
+      success: true,
+      message: 'Your personal data has been erased and account anonymized in compliance with DPDP Act 2023.',
     });
   } catch (err) {
     next(err);

@@ -123,6 +123,7 @@ export const OtpVerificationScreen: React.FC<OtpVerificationScreenProps> = ({
                 inputMode="numeric"
                 maxLength={1}
                 value={digit}
+                aria-label={`Digit ${idx + 1} of verification code`}
                 onChange={(e) => handleChange(idx, e.target.value.replace(/\D/g, ''))}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 className="w-14 h-16 rounded-2xl border border-slate-200 bg-white text-center text-2xl font-bold font-mono text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1b5e39] focus:border-[#1b5e39] shadow-xs transition"

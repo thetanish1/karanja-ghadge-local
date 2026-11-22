@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.js';
 import { formatPaiseToRupees, parseRupeesToPaise } from '@karanjaghadge/shared';
-import { Settings, Shield, History, Save, AlertTriangle, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Settings, Shield, History, Save, AlertTriangle, RefreshCw, ArrowLeft, User, LogOut } from 'lucide-react';
+import { ProfileEditModal } from '../../components/ProfileEditModal.js';
 
 interface AdminSettingsPageProps {
   onBack?: () => void;
 }
 
 export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBack }) => {
+  const { user, logout } = useAuth();
   const [settings, setSettings] = useState<Record<string, any>>({});
   const [logs, setLogs] = useState<any[]>([]);
   const [deliveryFeeRupees, setDeliveryFeeRupees] = useState('0');
@@ -16,6 +19,7 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBack }) 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -95,6 +99,45 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBack }) 
           {message}
         </div>
       )}
+
+      {/* Admin Profile & Sign Out Card */}
+      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-extrabold flex-shrink-0 overflow-hidden">
+            {user?.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+            ) : (
+              <span>{(user?.name || 'PA').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <h4 className="text-xs font-bold text-slate-900 truncate">{user?.name || 'Platform Admin'}</h4>
+            <p className="text-[10px] text-slate-500 truncate">{user?.email || 'admin@karanjacart.in'}</p>
+            <span className="inline-block text-[9px] font-extrabold text-purple-700 bg-purple-50 px-1.5 py-0.2 rounded mt-0.5">
+              Super Administrator
+            </span>
+          </div>
+        </div>
+
+        <div className="flex gap-2 pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => setProfileModalOpen(true)}
+            className="flex-1 py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-slate-200"
+          >
+            <User className="w-3.5 h-3.5 text-slate-500" />
+            Edit Profile
+          </button>
+          <button
+            type="button"
+            onClick={async () => await logout()}
+            className="flex-1 py-2 px-3 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-red-200"
+          >
+            <LogOut className="w-3.5 h-3.5 text-red-500" />
+            Sign Out
+          </button>
+        </div>
+      </div>
 
       {/* Warning Alert about Pilot zero-fee constraint */}
       <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 space-y-1">
@@ -190,6 +233,9 @@ export const AdminSettingsPage: React.FC<AdminSettingsPageProps> = ({ onBack }) 
           ))}
         </div>
       </div>
+
+      {/* Edit Profile Modal */}
+      <ProfileEditModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
     </div>
   );
 };

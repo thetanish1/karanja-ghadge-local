@@ -35,7 +35,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 // Public: List categories
-router.get('/categories', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+router.get(['/', '/categories'], async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     let categories = await CategoryModel.find({ active: true }).sort({ sortOrder: 1, name: 1 });
     if (categories.length === 0) {

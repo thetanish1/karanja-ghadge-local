@@ -25,7 +25,15 @@ router.get('/tasks', authenticate, requireRoles('delivery_partner', 'admin'), as
     const query: any = {
       fulfilmentType: 'delivery',
       status: {
-        $in: ['ready_for_pickup', 'delivery_assigned', 'picked_up', 'out_for_delivery', 'delivery_failed'],
+        $in: [
+          'shop_accepted',
+          'preparing',
+          'ready_for_pickup',
+          'delivery_assigned',
+          'picked_up',
+          'out_for_delivery',
+          'delivery_failed',
+        ],
       },
     };
 
@@ -65,6 +73,7 @@ router.get('/tasks', authenticate, requireRoles('delivery_partner', 'admin'), as
         orderId: o._id.toString(),
         orderNumber: o.orderNumber,
         status: o.status,
+        isReadyForPickup: ['ready_for_pickup', 'delivery_assigned', 'picked_up', 'out_for_delivery'].includes(o.status),
         shopName: shop?.name || 'Shop',
         shopPhone: shop?.phone || '',
         shopAddress: shop?.address || '',

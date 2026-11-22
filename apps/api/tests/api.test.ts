@@ -216,6 +216,11 @@ describe('2. Order State Machine Transitions', () => {
     expect(deliveryInvalidSkip.allowed).toBe(false);
   });
 
+  it('allows shopkeeper to mark order ready for pickup directly from shop_accepted', () => {
+    const readyRes = validateOrderTransition('shop_accepted', 'ready_for_pickup', 'shopkeeper', 'delivery');
+    expect(readyRes.allowed).toBe(true);
+  });
+
   it('returns noop: true when transitioning to the same state (idempotent)', () => {
     const noop = validateOrderTransition('placed', 'placed', 'customer', 'delivery');
     expect(noop.allowed).toBe(true);

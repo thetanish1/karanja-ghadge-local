@@ -387,7 +387,8 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     {qty === 0 ? (
                       <button
                         onClick={() => {
-                          updateQuantity(p._id, 1, {
+                          const pid = p._id || p.id;
+                          updateQuantity(pid, 1, {
                             name: p.name,
                             unit: p.unit,
                             pricePaise: p.pricePaise,
@@ -404,32 +405,34 @@ export const ShopDetailPage: React.FC<ShopDetailPageProps> = ({
                     ) : (
                       <div className="flex items-center gap-2 bg-[#ecf7ee] border border-[#a7d7b2] text-[#1b5e39] rounded-xl px-2.5 py-1.5 text-xs font-black shadow-xs">
                         <button
-                          onClick={() =>
-                            updateQuantity(p._id, qty - 1, {
+                          onClick={() => {
+                            const pid = p._id || p.id;
+                            updateQuantity(pid, qty - 1, {
                               name: p.name,
                               unit: p.unit,
                               pricePaise: p.pricePaise,
                               shopId,
                               shopName,
                               image: imgSrc,
-                            })
-                          }
+                            });
+                          }}
                           className="hover:opacity-75 cursor-pointer p-0.5"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
                         <span className="min-w-[14px] text-center font-black">{qty}</span>
                         <button
-                          onClick={() =>
-                            updateQuantity(p._id, qty + 1, {
+                          onClick={() => {
+                            const pid = p._id || p.id;
+                            updateQuantity(pid, qty + 1, {
                               name: p.name,
                               unit: p.unit,
                               pricePaise: p.pricePaise,
                               shopId,
                               shopName,
                               image: imgSrc,
-                            })
-                          }
+                            });
+                          }}
                           className="hover:opacity-75 cursor-pointer p-0.5"
                         >
                           <Plus className="w-3.5 h-3.5" />

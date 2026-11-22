@@ -93,6 +93,16 @@ describe('Unit: Pure Order State Machine', () => {
     expect(deliveryRes.allowed).toBe(false);
   });
 
+  it('allows shopkeeper to transition directly from shop_accepted to ready_for_pickup', () => {
+    const res = validateOrderTransition('shop_accepted', 'ready_for_pickup', 'shopkeeper', 'delivery');
+    expect(res.allowed).toBe(true);
+  });
+
+  it('allows shopkeeper to transition directly from placed to preparing', () => {
+    const res = validateOrderTransition('placed', 'preparing', 'shopkeeper', 'delivery');
+    expect(res.allowed).toBe(true);
+  });
+
   it('delivery order follows strict sequence: ready_for_pickup -> delivery_assigned -> picked_up -> out_for_delivery -> delivered -> completed', () => {
     expect(validateOrderTransition('ready_for_pickup', 'delivery_assigned', 'admin', 'delivery').allowed).toBe(true);
     expect(validateOrderTransition('delivery_assigned', 'picked_up', 'delivery_partner', 'delivery').allowed).toBe(true);

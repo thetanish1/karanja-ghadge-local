@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { formatPaiseToRupees } from '@karanjaghadge/shared';
-import { Bell, Plus, ShoppingBag, FileText, Wallet, ChevronRight, Store, AlertCircle, RefreshCw } from 'lucide-react';
+import { Bell, Plus, ShoppingBag, FileText, Wallet, ChevronRight, Store, AlertCircle, RefreshCw, User, LogOut } from 'lucide-react';
+import { ProfileEditModal } from '../../components/ProfileEditModal.js';
 
 // ── shop management rows ─────────────────────────────────────────────────────
 interface MgmtRowProps {
@@ -38,11 +39,24 @@ export const ShopDashboardPage: React.FC<ShopDashboardPageProps> = ({
   onOpenAddProduct,
   onOpenOrder,
 }) => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [shop, setShop] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [togglingPause, setTogglingPause] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    if (menuOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [menuOpen]);
 
   useEffect(() => {
     loadDashboardData();
@@ -131,12 +145,76 @@ export const ShopDashboardPage: React.FC<ShopDashboardPageProps> = ({
         </div>
 
         <div className="flex flex-col items-end gap-2">
-          <button
-            onClick={loadDashboardData}
-            className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition shadow-xs cursor-pointer"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={loadDashboardData}
+              className="w-9 h-9 rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition shadow-xs cursor-pointer"
+              title="Refresh Data"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+
+            {/* Profile & Sign Out dropdown */}
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="w-9 h-9 rounded-full bg-[#1b5e39] text-white text-xs font-black flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-xs cursor-pointer overflow-hidden border border-emerald-600"
+                title="Store Owner Profile & Sign Out"
+              >
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.name || 'Owner'} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{(user?.name || 'RG').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+                )}
+              </button>
+
+              {menuOpen && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="flex items-center gap-2.5 pb-2.5 mb-2 border-b border-slate-100">
+                    <div className="w-10 h-10 rounded-full bg-[#e8f3ea] text-[#1b5e39] font-extrabold flex items-center justify-center text-sm flex-shrink-0 overflow-hidden">
+                      {user?.avatarUrl ? (
+                        <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{(user?.name || 'RG').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-slate-900 truncate">{user?.name || 'Ramesh Ghadge'}</div>
+                      <div className="text-[10px] text-slate-500 truncate">{user?.phone ? `+91 ${user.phone}` : 'Store Owner'}</div>
+                      <span className="inline-block text-[9px] font-extrabold text-[#1b5e39] bg-[#e8f3ea] px-1.5 py-0.2 rounded mt-0.5">
+                        Shopkeeper
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <button
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setProfileModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-[#1b5e39] transition text-left cursor-pointer"
+                    >
+                      <User className="w-4 h-4 text-slate-400" />
+                      <span>Edit Profile</span>
+                    </button>
+
+                    <button
+                      onClick={async () => {
+                        setMenuOpen(false);
+                        await logout();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition text-left cursor-pointer border-t border-slate-100 mt-1 pt-2"
+                    >
+                      <LogOut className="w-4 h-4 text-red-500" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Accepting Orders toggle */}
           <button
             onClick={handleTogglePause}
@@ -293,13 +371,12 @@ export const ShopDashboardPage: React.FC<ShopDashboardPageProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
-                    ord.status === 'placed'
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${ord.status === 'placed'
                       ? 'bg-[#ffedd5] text-[#ea580c]'
                       : ord.status === 'delivered'
                         ? 'bg-[#e8f3ea] text-[#1b5e39]'
                         : 'bg-blue-50 text-blue-700'
-                  }`}>
+                    }`}>
                     {ord.status.replace(/_/g, ' ')}
                   </span>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -387,8 +464,43 @@ export const ShopDashboardPage: React.FC<ShopDashboardPageProps> = ({
               </p>
             </div>
           </div>
+
+          {/* Owner Profile & Sign Out Card */}
+          <div className="bg-white rounded-[20px] p-4 border border-slate-200/80 shadow-xs space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center flex-shrink-0">
+                <User className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="text-xs font-bold text-[#111827]">Owner Account &amp; Profile</h4>
+                <p className="text-[10px] text-[#6b7280] truncate mt-0.5">
+                  Logged in as {user?.name || 'Ramesh Ghadge'} · {user?.phone ? `+91 ${user.phone}` : 'Shopkeeper'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-1 border-t border-slate-100">
+              <button
+                onClick={() => setProfileModalOpen(true)}
+                className="flex-1 py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-slate-200/80"
+              >
+                <User className="w-3.5 h-3.5 text-slate-500" />
+                Edit Profile
+              </button>
+              <button
+                onClick={async () => await logout()}
+                className="flex-1 py-2 px-3 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-red-200/80"
+              >
+                <LogOut className="w-3.5 h-3.5 text-red-500" />
+                Sign Out
+              </button>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Edit Profile Modal */}
+      <ProfileEditModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
     </div>
   );
 };

@@ -36,7 +36,9 @@ import {
   Info,
   FileText,
   HelpCircle,
+  LogOut,
 } from 'lucide-react';
+import { ProfileEditModal } from '../../components/ProfileEditModal.js';
 
 interface DeliveryTasksPageProps {
   onBackToCustomer?: () => void;
@@ -51,6 +53,19 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
   const [isOnline, setIsOnline] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState('');
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    if (menuOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [menuOpen]);
 
   // Interactive PIN Keypad state
   const [handoverPin, setHandoverPin] = useState('');
@@ -270,6 +285,77 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
             SOS
           </button>
 
+          {/* Rider Profile & Sign Out dropdown */}
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="w-9 h-9 rounded-full bg-[#1b5e39] text-white text-xs font-black flex items-center justify-center hover:scale-105 active:scale-95 transition shadow-xs cursor-pointer overflow-hidden border border-emerald-600"
+              title="Rider Profile & Sign Out"
+            >
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt={riderName} className="w-full h-full object-cover" />
+              ) : (
+                <span>{riderName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+              )}
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="flex items-center gap-2.5 pb-2.5 mb-2 border-b border-slate-100">
+                  <div className="w-10 h-10 rounded-full bg-[#e8f3ea] text-[#1b5e39] font-extrabold flex items-center justify-center text-sm flex-shrink-0 overflow-hidden">
+                    {user?.avatarUrl ? (
+                      <img src={user.avatarUrl} alt={riderName} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{riderName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-slate-900 truncate">{riderName}</div>
+                    <div className="text-[10px] text-slate-500 truncate">{riderPhone}</div>
+                    <span className="inline-block text-[9px] font-extrabold text-[#1b5e39] bg-[#e8f3ea] px-1.5 py-0.2 rounded mt-0.5">
+                      Delivery Partner
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setProfileModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-[#1b5e39] transition text-left cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-slate-400" />
+                    <span>Edit Profile</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setActiveTab('profile');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-[#1b5e39] transition text-left cursor-pointer"
+                  >
+                    <Shield className="w-4 h-4 text-slate-400" />
+                    <span>View Rider Profile</span>
+                  </button>
+
+                  <button
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      await logout();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition text-left cursor-pointer border-t border-slate-100 mt-1 pt-2"
+                  >
+                    <LogOut className="w-4 h-4 text-red-500" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <button
             onClick={loadTasks}
             className="w-8 h-8 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition"
@@ -471,13 +557,21 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
                 </div>
 
                 {/* ——— STEP 1: PICKUP CARD ——— */}
-                {['delivery_assigned', 'ready_for_pickup'].includes(currentTask.status) && (
+                {['delivery_assigned', 'ready_for_pickup', 'preparing', 'shop_accepted'].includes(currentTask.status) && (
                   <div className="bg-white rounded-[22px] p-4 border border-slate-200/80 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] uppercase font-bold tracking-wider text-[#f97316] bg-orange-50 px-2 py-0.5 rounded-md flex items-center gap-1 border border-orange-100">
                         <Store className="w-3 h-3" /> PICKUP · 120m away
                       </span>
-                      <span className="text-[10px] text-slate-400 font-medium">Near Town Bazaar</span>
+                      {['ready_for_pickup', 'delivery_assigned'].includes(currentTask.status) ? (
+                        <span className="text-[10px] text-[#1b5e39] font-bold bg-[#e8f3ea] px-2 py-0.5 rounded-full">
+                          ✓ Ready for Pickup
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-[#f97316] font-bold bg-[#fff7ed] px-2 py-0.5 rounded-full">
+                          ⏳ Shop Packing
+                        </span>
+                      )}
                     </div>
 
                     <div>
@@ -521,14 +615,21 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
                       </a>
                     </div>
 
-                    <button
-                      onClick={() => handleTransition(currentTask.orderId, 'picked_up')}
-                      disabled={actionLoading}
-                      className="w-full py-3.5 bg-[#1b5e39] hover:bg-[#164d2d] active:scale-[0.99] text-white rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
-                    >
-                      <CheckCircle className="w-4 h-4" />
-                      {actionLoading ? 'Updating...' : 'Confirm Pickup & Start Navigation'}
-                    </button>
+                    {['shop_accepted', 'preparing'].includes(currentTask.status) ? (
+                      <div className="w-full py-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
+                        <Clock className="w-4 h-4 animate-spin text-amber-600" />
+                        Shop is Packing Order · Waiting for Ready for Pickup
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleTransition(currentTask.orderId, 'picked_up')}
+                        disabled={actionLoading}
+                        className="w-full py-3.5 bg-[#1b5e39] hover:bg-[#164d2d] active:scale-[0.99] text-white rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        {actionLoading ? 'Updating...' : 'Confirm Pickup & Start Navigation'}
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -611,7 +712,7 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
                         <Camera className="w-6 h-6 text-slate-300" />
                         <span className="text-[11px] text-slate-400">Tap to capture bag at door or with guard</span>
                         <span className="text-[10px] text-slate-300">Optional · Used for safe delivery proof</span>
-                        <input type="file" accept="image/*" capture="environment" className="hidden" />
+                        <input type="file" accept="image/*" capture="environment" className="hidden" aria-label="Doorstep delivery photo upload" />
                       </label>
                     </div>
 
@@ -667,7 +768,7 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
                       <label className="cursor-pointer flex items-center justify-center gap-2">
                         <Camera className="w-4 h-4 text-slate-300" />
                         <span className="text-[10px] text-slate-400">Tap to capture bag at door or with guard</span>
-                        <input type="file" accept="image/*" capture="environment" className="hidden" />
+                        <input type="file" accept="image/*" capture="environment" className="hidden" aria-label="Doorstep delivery photo upload" />
                       </label>
                     </div>
 
@@ -1055,22 +1156,36 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
           <div className="space-y-4">
             {/* Profile hero */}
             <div className="bg-white rounded-[24px] p-5 border border-slate-200/80 shadow-xs space-y-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-full bg-[#1b5e39] text-white text-lg font-extrabold flex items-center justify-center">
-                  SK
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-extrabold text-[#111827]">{riderName}</h3>
-                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#1b5e39] text-white">
-                      <Check className="w-3 h-3" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 rounded-full bg-[#1b5e39] text-white text-lg font-extrabold flex items-center justify-center overflow-hidden">
+                    {user?.avatarUrl ? (
+                      <img src={user.avatarUrl} alt={riderName} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{riderName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-extrabold text-[#111827]">{riderName}</h3>
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#1b5e39] text-white">
+                        <Check className="w-3 h-3" />
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400">{riderPhone}</p>
+                    <span className="inline-block mt-1 text-[10px] font-bold text-[#1b5e39] bg-[#e8f3ea] px-2 py-0.5 rounded-md">
+                      Verified Karanja Delivery Partner
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">{riderPhone}</p>
-                  <span className="inline-block mt-1 text-[10px] font-bold text-[#1b5e39] bg-[#e8f3ea] px-2 py-0.5 rounded-md">
-                    Verified Karanja Delivery Partner
-                  </span>
                 </div>
+
+                <button
+                  onClick={() => setProfileModalOpen(true)}
+                  className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  Edit
+                </button>
               </div>
             </div>
 
@@ -1135,9 +1250,21 @@ export const DeliveryTasksPage: React.FC<DeliveryTasksPageProps> = ({ onBackToCu
                 Switch to Customer Storefront
               </button>
             )}
+
+            {/* Rider Sign Out Button */}
+            <button
+              onClick={async () => await logout()}
+              className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-2xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+            >
+              <LogOut className="w-4 h-4" />
+              Sign Out from Rider Account
+            </button>
           </div>
         )}
       </main>
+
+      {/* Edit Profile Modal */}
+      <ProfileEditModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
 
       {/* ====================================================== */}
       {/* BOTTOM NAVIGATION BAR                                   */}
