@@ -9,6 +9,7 @@ import {
   AuditLogModel,
   OrderEventModel,
   OrderItemModel,
+  AdvertisementModel,
 } from '../../models/index.js';
 import { authenticate, AuthenticatedRequest } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
@@ -276,6 +277,72 @@ router.get('/export/:type', async (req: AuthenticatedRequest, res: Response, nex
     }
 
     res.status(400).json({ success: false, error: 'Invalid export type. Use "orders" or "shops".' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// -------------------------------------------------------------------
+// Advertisement & Promotion Management
+// -------------------------------------------------------------------
+router.get('/ads', async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const ads = await AdvertisementModel.find().sort({ createdAt: -1 });
+    res.json({ success: true, count: ads.length, ads });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/ads', async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const schema = z.object({
+      title: z.string().min(1, 'Ad title is required'),
+      tagline: z.string().optional(),
+      badgeText: z.string().default('Sponsored'),
+      advertiserName: z.string().min(1, 'Advertiser name is required'),
+      advertiserPhone: z.string().optional(),
+      imageUrl: z.string().optional(),
+      linkUrl: z.string().optional(),
+      shopId: z.string().optional(),
+      category: z.string().default('retail'),
+      active: z.boolean().default(true),
+      displayLocation: z.enum(['home_banner', 'home_spotlight', 'search_top']).default('home_spotlight'),
+    });
+
+    const parsed = schema.parse(req.body);
+    const ad = await AdvertisementModel.create({
+      ...parsed,
+      shopId: parsed.shopId && mongoose.Types.ObjectId.isValid(parsed.shopId)
+        ? new mongoose.Types.ObjectId(parsed.shopId)
+        : undefined,
+    });
+
+    res.status(201).json({ success: true, ad });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/ads/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const ad = await AdvertisementModel.findByIdAndUpdate(id, req.body, { new: true });
+    if (!ad) {
+      res.status(404).json({ success: false, error: 'Advertisement not found' });
+      return;
+    }
+    res.json({ success: true, ad });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/ads/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { id } = req.params;
+    await AdvertisementModel.findByIdAndDelete(id);
+    res.json({ success: true, message: 'Advertisement deleted successfully' });
   } catch (err) {
     next(err);
   }

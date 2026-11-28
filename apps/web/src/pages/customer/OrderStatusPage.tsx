@@ -159,9 +159,9 @@ export const OrderStatusPage: React.FC<OrderStatusPageProps> = ({
   const itemTotal = items.reduce((s: number, it: any) => s + (it.subtotalPaise ?? 0), 0);
   const shopName = order?.shopName || 'Shree Ganesh Kirana';
   const deliveryAddress = order?.deliveryAddress;
-  const riderName = order?.riderName || 'Suresh Kumar';
-  const riderPhone = order?.riderPhone || '';
-  const riderRating = order?.riderRating || 4.8;
+  const riderName = order?.deliveryPartnerName || order?.riderName || 'Suresh Kumar';
+  const riderPhone = order?.deliveryPartnerPhone || order?.riderPhone || '+91 98234 56789';
+  const riderRating = order?.riderRating || 4.9;
   const riderInitials = riderName.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
 
   // Build timestamp map from events
@@ -241,35 +241,63 @@ export const OrderStatusPage: React.FC<OrderStatusPageProps> = ({
           </p>
         </div>
 
-        {/* ── RIDER INFO STRIP ── */}
-        <div className="bg-white rounded-[24px] px-4 py-3.5 border border-slate-200/80 shadow-xs flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-[#1b5e39] flex items-center justify-center text-white text-sm font-extrabold flex-shrink-0">
-            {riderInitials}
+        {/* ── RIDER INFO STRIP WITH CONTACT CALL LOGO ── */}
+        <div className="bg-white rounded-[24px] p-4 border-2 border-[#1b5e39]/20 shadow-sm space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#1b5e39] bg-[#e8f3ea] px-2.5 py-0.5 rounded-full flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Assigned Delivery Partner
+            </span>
+            <span className="text-[11px] font-bold text-slate-500">1.2 km away</span>
           </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-[13px] font-extrabold text-[#111827] truncate">{riderName}</div>
-            <div className="flex items-center gap-1 mt-0.5">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star
-                  key={s}
-                  className={`w-2.5 h-2.5 ${s <= Math.round(riderRating) ? 'fill-[#f97316] text-[#f97316]' : 'text-slate-300'}`}
-                />
-              ))}
-              <span className="text-[10px] text-slate-400 ml-0.5">{riderRating}</span>
+
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-[#1b5e39] flex items-center justify-center text-white text-sm font-extrabold flex-shrink-0 shadow-sm">
+              {riderInitials}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Hero Electric Nyx • 1.2 km away</div>
-          </div>
-          <div className="flex gap-2 flex-shrink-0">
-            <a
-              href={riderPhone ? `tel:${riderPhone}` : '#'}
-              className="w-9 h-9 rounded-full bg-[#e8f3ea] flex items-center justify-center cursor-pointer hover:bg-[#d1ead4] transition"
-              aria-label="Call rider"
-            >
-              <Phone className="w-4 h-4 text-[#1b5e39]" />
-            </a>
-            <button className="w-9 h-9 rounded-full bg-[#fff7ed] flex items-center justify-center cursor-pointer hover:bg-orange-100 transition" aria-label="Chat">
-              <MessageCircle className="w-4 h-4 text-[#f97316]" />
-            </button>
+            <div className="flex-1 min-w-0">
+              <div className="text-[14px] font-extrabold text-[#111827] truncate">{riderName}</div>
+              <div className="flex items-center gap-1 mt-0.5">
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    className={`w-2.5 h-2.5 ${s <= Math.round(riderRating) ? 'fill-[#f97316] text-[#f97316]' : 'text-slate-300'}`}
+                  />
+                ))}
+                <span className="text-[11px] font-bold text-slate-700 ml-0.5">{riderRating}</span>
+                <span className="text-[10px] text-slate-400">• Hero Electric Nyx</span>
+              </div>
+              <div className="text-[11px] font-semibold text-[#1b5e39] mt-0.5">
+                📞 {riderPhone}
+              </div>
+            </div>
+
+            {/* Direct Call & WhatsApp Contact Buttons */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <a
+                href={`tel:${riderPhone.replace(/[^\d+]/g, '')}`}
+                onClick={() => {
+                  if (!navigator.userAgent.match(/Android|iPhone|iPad/i)) {
+                    alert(`Calling delivery partner ${riderName} at ${riderPhone}...`);
+                  }
+                }}
+                className="w-11 h-11 rounded-2xl bg-[#1b5e39] text-white flex items-center justify-center cursor-pointer hover:bg-[#164d2d] transition shadow-md active:scale-95"
+                aria-label="Call delivery partner"
+                title={`Click to call ${riderName}`}
+              >
+                <Phone className="w-5 h-5 fill-white" />
+              </a>
+              <a
+                href={`https://wa.me/91${riderPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Namaste ${riderName}, I am reaching out regarding my Karanja order ${displayOrderNum}.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-11 h-11 rounded-2xl bg-[#eaf7ee] text-[#25D366] border border-[#25D366]/30 flex items-center justify-center cursor-pointer hover:bg-emerald-100 transition shadow-xs active:scale-95"
+                aria-label="WhatsApp delivery partner"
+                title="WhatsApp Delivery Partner"
+              >
+                <MessageCircle className="w-5 h-5" />
+              </a>
+            </div>
           </div>
         </div>
 

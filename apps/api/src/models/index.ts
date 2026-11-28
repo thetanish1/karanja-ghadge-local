@@ -639,3 +639,94 @@ const SubscriptionSchema = new Schema(
   { timestamps: true }
 );
 export const SubscriptionModel = mongoose.model('Subscription', SubscriptionSchema);
+
+// ==========================================
+// 18. ADVERTISEMENT / SPONSORED PROMOTIONS
+// ==========================================
+export interface IAdvertisement extends Document {
+  title: string;
+  tagline?: string;
+  badgeText: string;
+  advertiserName: string;
+  advertiserPhone?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  shopId?: mongoose.Types.ObjectId;
+  category: string;
+  active: boolean;
+  startDate?: Date;
+  endDate?: Date;
+  displayLocation: 'home_banner' | 'home_spotlight' | 'search_top';
+  clicks: number;
+  impressions: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const AdvertisementSchema = new Schema<IAdvertisement>(
+  {
+    title: { type: String, required: true },
+    tagline: { type: String, default: '' },
+    badgeText: { type: String, default: 'Sponsored' },
+    advertiserName: { type: String, required: true },
+    advertiserPhone: { type: String, default: '' },
+    imageUrl: { type: String, default: '' },
+    linkUrl: { type: String, default: '' },
+    shopId: { type: Schema.Types.ObjectId, ref: 'Shop' },
+    category: { type: String, default: 'retail' },
+    active: { type: Boolean, default: true, index: true },
+    startDate: { type: Date, default: Date.now },
+    endDate: { type: Date },
+    displayLocation: {
+      type: String,
+      enum: ['home_banner', 'home_spotlight', 'search_top'],
+      default: 'home_spotlight',
+    },
+    clicks: { type: Number, default: 0 },
+    impressions: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+export const AdvertisementModel = mongoose.model<IAdvertisement>('Advertisement', AdvertisementSchema);
+
+// ==========================================
+// 19. LOCAL COMMUNITY SERVICES (Peer-to-Peer Help & Services)
+// ==========================================
+export interface ILocalService extends Document {
+  title: string;
+  description: string;
+  category: string;
+  type: 'offer' | 'request';
+  providerName: string;
+  providerPhone: string;
+  whatsappNumber?: string;
+  location: string;
+  pricing?: string;
+  userId?: mongoose.Types.ObjectId;
+  status: 'active' | 'completed' | 'paused';
+  verified: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const LocalServiceSchema = new Schema<ILocalService>(
+  {
+    title: { type: String, required: true },
+    description: { type: String, required: true },
+    category: { type: String, default: 'general', index: true },
+    type: { type: String, enum: ['offer', 'request'], default: 'offer', index: true },
+    providerName: { type: String, required: true },
+    providerPhone: { type: String, required: true },
+    whatsappNumber: { type: String, default: '' },
+    location: { type: String, default: 'Karanja (Ghadge)' },
+    pricing: { type: String, default: 'Negotiable' },
+    userId: { type: Schema.Types.ObjectId, ref: 'User' },
+    status: { type: String, enum: ['active', 'completed', 'paused'], default: 'active', index: true },
+    verified: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+
+export const LocalServiceModel = mongoose.model<ILocalService>('LocalService', LocalServiceSchema);
+

@@ -271,4 +271,42 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ isPaused }),
     }),
+
+  // Advertisements & Sponsored Highlights
+  getAds: () => request<{ success: boolean; count: number; ads: any[] }>('/catalog/ads'),
+  getAdminAds: () => request<{ success: boolean; count: number; ads: any[] }>('/admin/ads'),
+  createAdminAd: (data: any) =>
+    request<{ success: boolean; ad: any }>('/admin/ads', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateAdminAd: (id: string, data: any) =>
+    request<{ success: boolean; ad: any }>(`/admin/ads/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deleteAdminAd: (id: string) =>
+    request<{ success: boolean; message: string }>(`/admin/ads/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // Community Peer-to-Peer Services
+  getServices: (params?: { category?: string; type?: string; search?: string }) => {
+    const q = new URLSearchParams(params as any).toString();
+    return request<{ success: boolean; count: number; services: any[] }>(`/services${q ? `?${q}` : ''}`);
+  },
+  createService: (data: any) =>
+    request<{ success: boolean; message: string; service: any }>('/services', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateService: (id: string, data: any) =>
+    request<{ success: boolean; message: string; service: any }>(`/services/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deleteService: (id: string) =>
+    request<{ success: boolean; message: string }>(`/services/${id}`, {
+      method: 'DELETE',
+    }),
 };

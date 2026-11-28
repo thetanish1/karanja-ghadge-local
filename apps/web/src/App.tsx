@@ -22,6 +22,7 @@ import { OrderStatusPage } from './pages/customer/OrderStatusPage.js';
 import { OrderSuccessPage } from './pages/customer/OrderSuccessPage.js';
 import { OrderHistoryPage } from './pages/customer/OrderHistoryPage.js';
 import { AccountPage } from './pages/customer/AccountPage.js';
+import { ServicesPage } from './pages/customer/ServicesPage.js';
 
 // Shopkeeper Pages
 import { ShopkeeperPortal } from './pages/shop/ShopkeeperPortal.js';
@@ -104,7 +105,10 @@ const MainApp: React.FC = () => {
   if (showFigmaLanding) {
     return (
       <AapnaCartFigmaScreen
-        onEnterApp={() => setShowFigmaLanding(false)}
+        onEnterApp={() => {
+          setShowFigmaLanding(false);
+          setShowLocationModal(true);
+        }}
         onOpenShopkeeper={() => {
           setShowFigmaLanding(false);
           setCurrentTab('shop-queue');
@@ -128,6 +132,7 @@ const MainApp: React.FC = () => {
         onBack={() => setShowLocationModal(false)}
         onConfirm={(loc) => {
           setSelectedAddress(loc);
+          localStorage.setItem('kgl_selected_address', loc);
           setShowLocationModal(false);
         }}
         currentAddress={selectedAddress}
@@ -145,6 +150,14 @@ const MainApp: React.FC = () => {
             onNavigateShops={() => setCurrentTab('shops')}
             onNavigateSearch={() => setCurrentTab('search')}
             onNavigateCart={() => setCurrentTab('cart')}
+            onNavigateServices={() => setCurrentTab('services')}
+          />
+        );
+      case 'services':
+        return (
+          <ServicesPage
+            onBack={() => setCurrentTab('home')}
+            onOpenAuth={() => setAuthModalOpen(true)}
           />
         );
       case 'shops':
@@ -324,8 +337,8 @@ const MainApp: React.FC = () => {
         {/* PWA Mobile Install Banner for Android & iOS */}
         <InstallPwaBanner />
 
-        {/* Top Mobile Navbar (Hidden on store detail, cart, tracking, and role portals) */}
-        {currentTab !== 'shop-detail' && currentTab !== 'cart' && currentTab !== 'orders' && currentTab !== 'order-success' && !currentTab.startsWith('shop') && !currentTab.startsWith('delivery') && !currentTab.startsWith('admin') && (
+        {/* Top Mobile Navbar (Hidden on store detail, cart, tracking, services and role portals) */}
+        {currentTab !== 'shop-detail' && currentTab !== 'cart' && currentTab !== 'orders' && currentTab !== 'order-success' && currentTab !== 'services' && !currentTab.startsWith('shop') && !currentTab.startsWith('delivery') && !currentTab.startsWith('admin') && (
           <Navbar
             onOpenLocation={() => setShowLocationModal(true)}
             onOpenAccount={() => setCurrentTab('account')}
@@ -355,7 +368,11 @@ const MainApp: React.FC = () => {
         <MultiShopModal />
 
         {/* Figma Designed AapnaCart Auth Modal */}
-        <AapnaCartAuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+        <AapnaCartAuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onSuccess={() => setShowLocationModal(true)}
+        />
       </div>
     </div>
   );

@@ -8,9 +8,10 @@ interface AapnaCartAuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialRole?: string;
+  onSuccess?: () => void;
 }
 
-export const AapnaCartAuthModal: React.FC<AapnaCartAuthModalProps> = ({ isOpen, onClose, initialRole }) => {
+export const AapnaCartAuthModal: React.FC<AapnaCartAuthModalProps> = ({ isOpen, onClose, initialRole, onSuccess }) => {
   const { loginWithPhoneOtp, quickLoginAs } = useAuth();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
@@ -50,15 +51,19 @@ export const AapnaCartAuthModal: React.FC<AapnaCartAuthModalProps> = ({ isOpen, 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (otp.length !== 6) {
-      setError('OTP must be 6 digits.');
+    const trimmedOtp = otp.trim();
+    if (trimmedOtp.length !== 4 && trimmedOtp.length !== 6) {
+      setError('Please enter the 4 or 6 digit verification code.');
       return;
     }
 
     try {
       setLoading(true);
-      await loginWithPhoneOtp(phone, otp, name);
+      await loginWithPhoneOtp(phone, trimmedOtp.padEnd(6, '0'), name);
       onClose();
+      if (onSuccess) {
+        onSuccess();
+      }
     } catch (err: any) {
       setError(err.message || 'Invalid OTP code');
     } finally {

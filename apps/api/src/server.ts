@@ -17,6 +17,7 @@ import deliveryRoutes from './modules/delivery/delivery.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import settingRoutes from './modules/settings/settings.routes.js';
 import catalogRoutes from './modules/catalog/catalog.routes.js';
+import servicesRoutes from './modules/services/services.routes.js';
 
 export const app = express();
 
@@ -91,6 +92,7 @@ apiV1.use('/settings', settingRoutes);
 apiV1.use('/catalog', catalogRoutes);
 apiV1.use('/categories', catalogRoutes);
 apiV1.use('/serviceability', catalogRoutes);
+apiV1.use('/services', servicesRoutes);
 
 app.use('/api/v1', apiV1);
 

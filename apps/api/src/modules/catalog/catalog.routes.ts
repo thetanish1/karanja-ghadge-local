@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { CategoryModel, ServiceAreaModel } from '../../models/index.js';
+import { CategoryModel, ServiceAreaModel, AdvertisementModel } from '../../models/index.js';
 import { authenticate, AuthenticatedRequest } from '../../middleware/auth.js';
 import { requireRoles } from '../../middleware/rbac.js';
 import { DEFAULT_SERVICE_AREA } from '@karanjaghadge/shared';
@@ -137,6 +137,64 @@ router.get('/serviceability', async (req: Request, res: Response, next: NextFunc
         ? 'Great news! Your location is serviceable by Karanjaghadge Local.'
         : 'Currently, your location is outside the Karanjaghadge pilot delivery zone (7km radius). You can still browse and choose in-shop pickup!',
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public: Get active advertisements / sponsored spotlights for customers
+router.get('/ads', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    let ads = await AdvertisementModel.find({ active: true }).sort({ createdAt: -1 });
+    if (ads.length === 0) {
+      const defaultAds = [
+        {
+          title: 'Karan Bakery & Confectionery',
+          tagline: 'Fresh cakes, cookies, khari & pav baked daily in Karanja!',
+          badgeText: 'Featured Local',
+          advertiserName: 'Karan Bakery, Main Market',
+          advertiserPhone: '+91 94231 88901',
+          imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80',
+          linkUrl: '#',
+          category: 'bakery',
+          active: true,
+          displayLocation: 'home_spotlight',
+          clicks: 18,
+          impressions: 140,
+        },
+        {
+          title: 'Patil Electronics & Home Appliances',
+          tagline: 'Special discount on Coolers, Fans, LED TVs & Lighting this month!',
+          badgeText: 'Sponsored Store',
+          advertiserName: 'Patil Electronics, Station Road',
+          advertiserPhone: '+91 98220 54321',
+          imageUrl: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=600&auto=format&fit=crop&q=80',
+          linkUrl: '#',
+          category: 'electronics',
+          active: true,
+          displayLocation: 'home_spotlight',
+          clicks: 35,
+          impressions: 260,
+        },
+        {
+          title: 'Shree Ganesh Diwakar Crackers',
+          tagline: 'Direct factory rate fireworks & sparklers for weddings & celebrations.',
+          badgeText: 'Festive Spotlight',
+          advertiserName: 'Ganesh Fireworks, Ward 3',
+          advertiserPhone: '+91 98604 11223',
+          imageUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
+          linkUrl: '#',
+          category: 'fireworks',
+          active: true,
+          displayLocation: 'home_spotlight',
+          clicks: 52,
+          impressions: 410,
+        },
+      ];
+      await AdvertisementModel.insertMany(defaultAds);
+      ads = await AdvertisementModel.find({ active: true }).sort({ createdAt: -1 });
+    }
+    res.json({ success: true, count: ads.length, ads });
   } catch (err) {
     next(err);
   }

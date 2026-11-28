@@ -1,13 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api.js';
 import { useCart } from '../../context/CartContext.js';
-import { Search, ChevronRight, Clock, Star, Plus, Minus, ArrowRight, Check, SlidersHorizontal } from 'lucide-react';
+import {
+  Search,
+  ChevronRight,
+  Clock,
+  Star,
+  Plus,
+  Minus,
+  ArrowRight,
+  Check,
+  SlidersHorizontal,
+  Phone,
+  Wrench,
+  Sparkles,
+} from 'lucide-react';
 
 interface HomePageProps {
   onSelectShop: (shopId: string) => void;
   onNavigateShops: () => void;
   onNavigateSearch: () => void;
   onNavigateCart?: () => void;
+  onNavigateServices?: () => void;
 }
 
 const CATEGORY_META: Record<string, { emoji: string; bg: string }> = {
@@ -48,22 +62,28 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectShop,
   onNavigateShops,
   onNavigateSearch,
+  onNavigateServices,
 }) => {
   const { cart, updateQuantity } = useCart();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [shops, setShops] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
+  const [ads, setAds] = useState<any[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
   const [loadingShops, setLoadingShops] = useState(true);
   const [loadingProds, setLoadingProds] = useState(true);
 
-  // Load categories once
+  // Load categories and sponsored ads once
   useEffect(() => {
     api.getCategories()
       .then((res) => { if (res.success) setCategories(res.categories); })
       .catch(() => {})
       .finally(() => setLoadingCats(false));
+
+    api.getAds()
+      .then((res) => { if (res.success && res.ads) setAds(res.ads); })
+      .catch(() => {});
   }, []);
 
   // Reload shops + products when category changes
@@ -245,6 +265,105 @@ export const HomePage: React.FC<HomePageProps> = ({
           <span>Quality checked</span>
         </div>
       </div>
+
+      {/* 4.5. COMMUNITY LOCAL SERVICES TEASER */}
+      {onNavigateServices && (
+        <div
+          onClick={onNavigateServices}
+          className="bg-gradient-to-r from-[#175233] to-[#206943] rounded-[22px] p-3.5 text-white flex items-center justify-between shadow-xs hover:opacity-95 transition cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white flex-shrink-0">
+              <Wrench className="w-5 h-5 text-emerald-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black tracking-tight">Karanja Services & Help</span>
+                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-amber-400 text-slate-900">
+                  NEW
+                </span>
+              </div>
+              <p className="text-[11px] text-white/80 mt-0.5">
+                Plumbers, electricians, tempo transport & home tutors
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-white/70" />
+        </div>
+      )}
+
+      {/* 4.6. SPONSORED LOCAL HIGHLIGHTS / ADVERTISEMENTS (Non-Intrusive, Clean Cards) */}
+      {ads.length > 0 && (
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-extrabold text-[#111827]">Local Spotlight & Offers</span>
+              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200/60">
+                Sponsored
+              </span>
+            </div>
+            <span className="text-[10px] text-slate-400 font-medium">Verified Local Ads</span>
+          </div>
+
+          <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory">
+            {ads.map((ad) => (
+              <div
+                key={ad._id}
+                className="min-w-[270px] sm:min-w-[300px] bg-white rounded-[22px] border border-slate-200/90 shadow-xs p-3.5 flex flex-col justify-between snap-start hover:border-[#1b5e39] transition relative overflow-hidden"
+              >
+                <div className="flex gap-3">
+                  <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-100">
+                    <img
+                      src={ad.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200&auto=format&fit=crop&q=80'}
+                      alt={ad.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-[#e8f3ea] text-[#1b5e39]">
+                        {ad.badgeText || 'Sponsored'}
+                      </span>
+                    </div>
+                    <h4 className="text-xs font-bold text-[#111827] mt-0.5 truncate">{ad.title}</h4>
+                    <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-snug">
+                      {ad.tagline}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+                  <span className="text-[10px] font-semibold text-slate-500 truncate max-w-[140px]">
+                    📍 {ad.advertiserName}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {ad.advertiserPhone && (
+                      <a
+                        href={`tel:${ad.advertiserPhone.replace(/[^\d+]/g, '')}`}
+                        className="px-2.5 py-1 rounded-full bg-[#e8f3ea] hover:bg-[#d1ead4] text-[#1b5e39] font-bold text-[10px] flex items-center gap-1 transition"
+                        title={`Call ${ad.advertiserName}`}
+                      >
+                        <Phone className="w-3 h-3" />
+                        <span>Call</span>
+                      </a>
+                    )}
+                    {ad.shopId ? (
+                      <button
+                        onClick={() => onSelectShop(ad.shopId)}
+                        className="px-2.5 py-1 rounded-full bg-[#1b5e39] text-white font-bold text-[10px] hover:bg-[#164d2d] transition"
+                      >
+                        Visit
+                      </button>
+                    ) : (
+                      <span className="text-[9px] text-slate-400 font-medium">Karanja Local</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 5. Shops near you */}
       <div>

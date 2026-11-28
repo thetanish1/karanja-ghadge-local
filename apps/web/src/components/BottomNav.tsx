@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Store, FileText, User } from 'lucide-react';
+import { Home, Store, FileText, User, Wrench } from 'lucide-react';
 
 interface BottomNavProps {
   currentTab: string;
@@ -10,6 +10,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab })
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'shops', label: 'Shops', icon: Store },
+    { id: 'services', label: 'Services', icon: Wrench },
     { id: 'orders', label: 'Orders', icon: FileText },
     { id: 'account', label: 'Account', icon: User },
   ];
