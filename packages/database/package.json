@@ -1,0 +1,20 @@
+{
+  "name": "@karanjaghadge/database",
+  "version": "1.0.0",
+  "description": "PostgreSQL 25-table database client and migrations for Karanjaghadge Local (AapnaCart)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.21.1"
+  },
+  "devDependencies": {
+    "prisma": "^5.21.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

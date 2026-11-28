@@ -1,0 +1,471 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// 1. IDENTITY
+// ==========================================
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  phone        String      @unique
+  name         String?
+  email        String?
+  status       String      @default("active") // active, suspended
+  locale       String      @default("en")
+  lastLoginAt  DateTime?   @map("last_login_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  deletedAt    DateTime?   @map("deleted_at")
+
+  roles        UserRole[]
+  sessions     Session[]
+  consents     Consent[]
+  shops        Shop[]
+  carts        Cart?
+  orders       Order[]
+  rider        Rider?
+
+  @@map("users")
+}
+
+model UserRole {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      String   // customer, shopkeeper, rider, admin
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@map("user_roles")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash")
+  deviceId         String?   @map("device_id")
+  fcmToken         String?   @map("fcm_token")
+  ip               String?
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model OtpRequest {
+  id          String    @id @default(uuid()) @db.Uuid
+  phone       String
+  codeHash    String    @map("code_hash")
+  attempts    Int       @default(0)
+  expiresAt   DateTime  @map("expires_at")
+  consumedAt  DateTime? @map("consumed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([phone, expiresAt])
+  @@map("otp_requests")
+}
+
+model Consent {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  document   String   // terms, privacy, location
+  version    String
+  acceptedAt DateTime @default(now()) @map("accepted_at")
+  ip         String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, document])
+  @@map("consents")
+}
+
+// ==========================================
+// 2. MERCHANTS
+// ==========================================
+model Shop {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerUserId     String         @map("owner_user_id") @db.Uuid
+  name            String
+  categoryId      String         @map("category_id") @db.Uuid
+  address         String
+  lat             Float
+  lng             Float
+  deliveryRadiusM Int            @default(7000) @map("delivery_radius_m")
+  openHours       Json?          @map("open_hours")
+  status          String         @default("pending") // pending, approved, suspended
+  isOpen          Boolean        @default(true) @map("is_open")
+  ratingAvg       Float          @default(4.8) @map("rating_avg")
+  fssaiNo         String?        @map("fssai_no")
+  gstin           String?
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  deletedAt       DateTime?      @map("deleted_at")
+
+  owner           User           @relation(fields: [ownerUserId], references: [id])
+  category        Category       @relation(fields: [categoryId], references: [id])
+  documents       ShopDocument[]
+  products        Product[]
+  orders          Order[]
+  carts           Cart[]
+
+  @@index([status, isOpen])
+  @@map("shops")
+}
+
+model ShopDocument {
+  id         String    @id @default(uuid()) @db.Uuid
+  shopId     String    @map("shop_id") @db.Uuid
+  type       String    // fssai, gstin, shop_act, pan
+  storageKey String    @map("storage_key")
+  verifiedBy String?   @map("verified_by") @db.Uuid
+  verifiedAt DateTime? @map("verified_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("shop_documents")
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String
+  parentId  String?    @map("parent_id") @db.Uuid
+  sortOrder Int        @default(0) @map("sort_order")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryHierarchy")
+  shops     Shop[]
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id           String      @id @default(uuid()) @db.Uuid
+  shopId       String      @map("shop_id") @db.Uuid
+  categoryId   String      @map("category_id") @db.Uuid
+  name         String
+  unitLabel    String      @map("unit_label")
+  mrpPaise     BigInt      @map("mrp_paise")
+  pricePaise   BigInt      @map("price_paise")
+  inStock      Boolean     @default(true) @map("in_stock")
+  rackLocation String?     @map("rack_location")
+  imageKey     String?     @map("image_key")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  deletedAt    DateTime?   @map("deleted_at")
+
+  shop         Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category     Category    @relation(fields: [categoryId], references: [id])
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@index([shopId, inStock])
+  @@map("products")
+}
+
+// ==========================================
+// 3. ORDERS
+// ==========================================
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @unique @map("user_id") @db.Uuid // Enforces one cart per user
+  shopId    String     @map("shop_id") @db.Uuid         // Enforces single-shop cart rule
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shop      Shop       @relation(fields: [shopId], references: [id])
+  items     CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @map("cart_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  qty       Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id                 String       @id @default(uuid()) @db.Uuid
+  code               String       @unique // e.g. AC-48217
+  customerId         String       @map("customer_id") @db.Uuid
+  shopId             String       @map("shop_id") @db.Uuid
+  riderId            String?      @map("rider_id") @db.Uuid
+  status             String       @default("PLACED") // PLACED, CONFIRMED, PACKING, READY, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, REJECTED, EXPIRED
+  fulfilment         String       @default("delivery") // delivery, pickup
+  paymentMethod      String       @map("payment_method") // cod, upi, store_pay
+  paymentStatus      String       @default("pending") @map("payment_status") // pending, paid, refunded
+  addressSnapshot    Json         @map("address_snapshot")
+  lat                Float?
+  lng                Float?
+  handoverPinHash    String       @map("handover_pin_hash")
+  notes              String?
+  itemsTotalPaise    BigInt       @map("items_total_paise")
+  deliveryFeePaise   BigInt       @default(0) @map("delivery_fee_paise")
+  platformFeePaise   BigInt       @default(0) @map("platform_fee_paise")
+  totalPaise         BigInt       @map("total_paise")
+  placedAt           DateTime     @default(now()) @map("placed_at")
+  acceptedAt         DateTime?    @map("accepted_at")
+  readyAt            DateTime?    @map("ready_at")
+  pickedAt           DateTime?    @map("picked_at")
+  deliveredAt        DateTime?    @map("delivered_at")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  customer           User         @relation(fields: [customerId], references: [id])
+  shop               Shop         @relation(fields: [shopId], references: [id])
+  rider              Rider?       @relation(fields: [riderId], references: [id])
+  items              OrderItem[]
+  events             OrderEvent[]
+  deliveries         Delivery[]
+  payments           Payment[]
+  refunds            Refund[]
+  ratings            Rating[]
+
+  @@index([shopId, status, placedAt])
+  @@index([customerId, placedAt])
+  @@index([riderId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String   @id @default(uuid()) @db.Uuid
+  orderId            String   @map("order_id") @db.Uuid
+  productId          String   @map("product_id") @db.Uuid
+  nameSnapshot       String   @map("name_snapshot")
+  unitSnapshot       String   @map("unit_snapshot")
+  pricePaiseSnapshot BigInt   @map("price_paise_snapshot")
+  qty                Int
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product            Product  @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+// Append-only audit of status transitions (Guide Page 6)
+model OrderEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  fromStatus  String?  @map("from_status")
+  toStatus    String   @map("to_status")
+  actorUserId String   @map("actor_user_id") @db.Uuid
+  reason      String?
+  at          DateTime @default(now())
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, at])
+  @@map("order_events")
+}
+
+model IdempotencyKey {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  userId      String   @map("user_id") @db.Uuid
+  requestHash String   @map("request_hash")
+  response    Json
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([key, expiresAt])
+  @@map("idempotency_keys")
+}
+
+// ==========================================
+// 4. DELIVERY
+// ==========================================
+model Rider {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @unique @map("user_id") @db.Uuid
+  kycStatus   String     @default("pending") @map("kyc_status") // pending, approved, rejected
+  vehicleType String     @default("ev_two_wheeler") @map("vehicle_type")
+  vehicleNo   String     @map("vehicle_no")
+  isOnline    Boolean    @default(false) @map("is_online")
+  currentLat  Float?     @map("current_lat")
+  currentLng  Float?     @map("current_lng")
+  lastSeenAt  DateTime?  @map("last_seen_at")
+  batteryPct  Int?       @map("battery_pct")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders      Order[]
+  deliveries  Delivery[]
+
+  @@index([isOnline, lastSeenAt])
+  @@map("riders")
+}
+
+model Delivery {
+  id            String    @id @default(uuid()) @db.Uuid
+  orderId       String    @map("order_id") @db.Uuid
+  riderId       String    @map("rider_id") @db.Uuid
+  status        String    @default("offered") // offered, accepted, pickup, arrived, completed, cancelled
+  offeredAt     DateTime  @default(now()) @map("offered_at")
+  acceptedAt    DateTime? @map("accepted_at")
+  distanceM     Int       @default(0) @map("distance_m")
+  basePayPaise  BigInt    @default(4500) @map("base_pay_paise") // Rs 45 in pilot
+  surgePaise    BigInt    @default(0) @map("surge_paise")
+  tipPaise      BigInt    @default(0) @map("tip_paise")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rider         Rider     @relation(fields: [riderId], references: [id])
+
+  @@index([riderId, status])
+  @@map("deliveries")
+}
+
+// ==========================================
+// 5. MONEY & DOUBLE-ENTRY LEDGER
+// ==========================================
+model Payment {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  gateway     String   // razorpay, cashfree, cod
+  gatewayRef  String?  @map("gateway_ref")
+  amountPaise BigInt   @map("amount_paise")
+  status      String   @default("pending") // pending, paid, failed, refunded
+  rawWebhook  Json?    @map("raw_webhook")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
+  @@map("payments")
+}
+
+// Double-entry, append-only accounting ledger (Guide Page 5, 12)
+model LedgerEntry {
+  id                String   @id @default(uuid()) @db.Uuid
+  account           String   // customer, shop, rider, platform
+  orderId           String?  @map("order_id") @db.Uuid
+  type              String   // charge, payable, earning, fee, refund, cod_balance
+  amountPaise       BigInt   @map("amount_paise") // signed value (positive credit, negative debit)
+  balanceAfterPaise BigInt   @map("balance_after_paise")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([account, createdAt])
+  @@map("ledger_entries")
+}
+
+model Payout {
+  id          String   @id @default(uuid()) @db.Uuid
+  partyType   String   @map("party_type") // shop, rider
+  partyId     String   @map("party_id") @db.Uuid
+  period      String
+  amountPaise BigInt   @map("amount_paise")
+  status      String   @default("processing") // processing, settled, failed
+  bankRef     String?  @map("bank_ref")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("payouts")
+}
+
+model Refund {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  amountPaise BigInt   @map("amount_paise")
+  reason      String?
+  status      String   @default("pending") // pending, completed, failed
+  gatewayRef  String?  @map("gateway_ref")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("refunds")
+}
+
+// ==========================================
+// 6. PLATFORM SETTINGS, AUDIT & NOTIFICATIONS
+// ==========================================
+model Setting {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+// Append-only administrative audit log (Guide Page 6)
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  before    Json?
+  after     Json?
+  ip        String?
+  at        DateTime @default(now())
+
+  @@index([entity, at])
+  @@map("audit_logs")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  payload   Json
+  sentAt    DateTime  @default(now()) @map("sent_at")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, sentAt])
+  @@map("notifications")
+}
+
+model Rating {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  fromRole  String   @map("from_role") // customer, rider, shop
+  toParty   String   @map("to_party")  // shop, rider
+  stars     Int      @default(5)
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("ratings")
+}

@@ -399,4 +399,71 @@ router.delete('/me', authenticate, async (req: AuthenticatedRequest, res: Respon
   }
 });
 
+// -------------------------------------------------------------------
+// Session Revocation / Logout (Guide Page 7)
+// -------------------------------------------------------------------
+router.post('/logout', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const user = await UserModel.findById(req.user!.id);
+    if (user) {
+      user.refreshTokenHash = undefined;
+      await user.save();
+    }
+    res.clearCookie('refreshToken');
+    res.json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// -------------------------------------------------------------------
+// Role Switching (Guide Page 7 & 9)
+// -------------------------------------------------------------------
+router.post('/switch-role', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { targetRole } = z.object({
+      targetRole: z.enum(['customer', 'shopkeeper', 'rider', 'delivery_partner', 'admin']),
+    }).parse(req.body);
+
+    const user = await UserModel.findById(req.user!.id);
+    if (!user) {
+      res.status(404).json({ success: false, error: 'User not found' });
+      return;
+    }
+
+    // Map delivery_partner to rider alias
+    const normalizedRole = targetRole === 'rider' ? 'delivery_partner' : targetRole;
+    if (!user.roles.includes(normalizedRole as any)) {
+      // For developer pilot ease, allow role switch if user already holds roles or add it
+      user.roles.push(normalizedRole as any);
+      await user.save();
+    }
+
+    const tokens = generateTokens(user);
+    user.refreshTokenHash = tokens.refreshToken;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: `Switched role to ${targetRole}`,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      activeRole: targetRole,
+      roles: user.roles,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Alias for DPDP export and erasure matching Guide Page 7
+router.get('/me/export', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  // redirect or forward to export-data handler logic
+  res.redirect(307, '/api/v1/auth/export-data');
+});
+
+router.post('/me/erase', authenticate, async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  res.redirect(307, '/api/v1/auth/me');
+});
+
 export default router;

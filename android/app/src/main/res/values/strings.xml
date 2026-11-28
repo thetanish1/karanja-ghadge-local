@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">AapnaCart</string>
+    <string name="tagline">Karanja Local Delivery</string>
+    <string name="home">Home</string>
+    <string name="shops">Shops</string>
+    <string name="search">Search</string>
+    <string name="orders">Orders</string>
+    <string name="account">Account</string>
+    <string name="cart">Cart</string>
+    <string name="checkout">Checkout</string>
+    <string name="confirm_pin">Confirm Handover PIN</string>
+    <string name="use_current_location">Use current location</string>
+    <string name="where_should_we_deliver">Where should we deliver?</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">आपला कार्ट</string>
+    <string name="tagline">कारंजा स्थानिक डिलिव्हरी</string>
+    <string name="home">होम</string>
+    <string name="shops">दुकाने</string>
+    <string name="search">शोधा</string>
+    <string name="orders">ऑर्डर्स</string>
+    <string name="account">खाते</string>
+    <string name="cart">कार्ट</string>
+    <string name="checkout">चेकआउट</string>
+    <string name="confirm_pin">हस्तांतरण पिन पुष्टी करा</string>
+    <string name="use_current_location">वर्तमान स्थान वापरा</string>
+    <string name="where_should_we_deliver">आम्ही कुठे पोहोचवू?</string>
+</resources>
