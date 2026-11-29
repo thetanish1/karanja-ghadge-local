@@ -3,11 +3,17 @@ package in.karanjacart.core.auth
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * EncryptedSharedPreferences backed by Android Keystore (Guide Page 9).
  */
-class TokenStorage(context: Context) {
+@Singleton
+class TokenStorage @Inject constructor(
+    @ApplicationContext context: Context
+) {
 
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
